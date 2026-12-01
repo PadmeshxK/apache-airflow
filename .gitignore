@@ -1,0 +1,4 @@
+.env
+logs/
+config/airflow.cfg
+__pycache__/

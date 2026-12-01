@@ -1,33 +1,25 @@
-# Apache Airflow Document Report
+# Apache Airflow Markdown Workflows
 
-A local Apache Airflow 3.2.2 project that counts words in Markdown files and automatically starts a summary workflow when the report is ready.
+A local Apache Airflow 3.2.2 project that processes Markdown files in `dags/test_docs/`.
 
 ## Workflows
 
-- **`document_report`** reads Markdown files from `dags/test_docs/`, counts their words, and publishes a `document_report_ready` asset event with the totals. It runs daily at midnight UTC and can also be triggered manually.
-- **`document_report_summary`** starts when Airflow receives that asset event. It reads the totals from the event and prints them to the task log.
+- **`document_report`** counts words and publishes a `document_report_ready` asset event. It runs daily at midnight UTC or on demand.
+- **`document_report_summary`** runs on that asset event and logs the document and word totals.
+- **`markdown_ingestion`** chunks each file in a mapped task, saves it to PostgreSQL, and logs the ingestion results.
 
 ## Run locally
 
-With Docker and Docker Compose installed, run these commands from the repository root.
+With Docker and Docker Compose 2.24 or later installed, run this from the repository root.
 
 ```bash
-mkdir -p logs config plugins
-test -f .env || printf 'AIRFLOW_UID=%s\n' "$(id -u)" > .env
 docker compose up -d
 ```
 
-## Try the workflows
+Compose sets up the `ingestion_demo` database and the worker's `ingest_db` connection.
 
-1. Open `http://localhost:8081` and sign in with the local demo credentials `airflow` / `airflow`.
-2. Unpause both DAGs and trigger `document_report`.
-3. Once the report succeeds, open the automatically triggered `document_report_summary` run.
-4. Check the `print_summary` task log. The included sample produces **1 document and 5 words**.
+1. Open `http://localhost:8081` and sign in with `airflow` / `airflow`.
+2. Unpause `document_report` and `document_report_summary`. Trigger `document_report`, then open the automatically started summary run.
+3. Unpause and trigger `markdown_ingestion`. Open the `summarize_ingestion` task log to see the results.
 
-To try different inputs, add Markdown files to `dags/test_docs/` and trigger the report again.
-
-## Stop the project
-
-```bash
-docker compose down
-```
+Stop the project with `docker compose down`.
